@@ -75,7 +75,9 @@ class SourceWebViewActivity : ComponentActivity() {
                     return uri.scheme != "https" && uri.scheme != "about"
                 }
             }
-            loadUrl(SOURCE_URL)
+            val requestedUrl = intent.getStringExtra(EXTRA_SOURCE_URL).orEmpty()
+            val safeUrl = if (requestedUrl.startsWith("https://")) requestedUrl else SOURCE_URL
+            loadUrl(safeUrl)
         }
         root.addView(header)
         root.addView(webView)
@@ -100,6 +102,7 @@ class SourceWebViewActivity : ComponentActivity() {
     companion object {
         const val EXTRA_MATCH_TITLE = "dz.footballstream.app.MATCH_TITLE"
         const val EXTRA_MATCH_META = "dz.footballstream.app.MATCH_META"
+        const val EXTRA_SOURCE_URL = "dz.footballstream.app.SOURCE_URL"
         private const val SOURCE_URL = "https://livesoccer911.com/"
     }
 }
