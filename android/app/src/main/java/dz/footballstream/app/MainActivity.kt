@@ -1,5 +1,6 @@
 package dz.footballstream.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,7 +31,7 @@ import java.net.URL
 private const val API_BASE = "https://footballstream-api-m09e.onrender.com"
 
 data class MatchItem(val home: String, val away: String, val competition: String, val kickoff: String, val status: String)
-data class ChannelItem(val name: String, val country: String, val category: String, val sourceCount: Int)
+data class ChannelItem(val name: String, val country: String, val category: String, val sourceCount: Int, val streamUrl: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,9 +93,9 @@ private fun FootballStreamApp() {
                 when {
                     loading -> Box(Modifier.fillMaxWidth().padding(36.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     error != null -> EmptyState(error!!)
-                    tab == 0 && matches.isEmpty() -> EmptyState("لا توجد مباريات متاحة حالياً. ستظهر هنا بعد تفعيل مزود بيانات المباريات.")
+                    tab == 0 && matches.isEmpty() -> EmptyState("لا توجد مباريات متاحة حالياً. ستظهر هنا بعد توفر بيانات المزود.")
                     tab == 0 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) { items(matches) { MatchCard(it) } }
-                    channels.isEmpty() -> EmptyState("لا توجد قنوات منشورة حالياً. ستظهر فقط القنوات المصرح بإعادة توزيعها بعد التحقق من حقوقها.")
+                    channels.isEmpty() -> EmptyState("لا توجد قنوات منشورة حالياً. ستظهر فقط القنوات المصرح بإعادة توزيعها.")
                     else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) { items(channels) { ChannelCard(it) } }
                 }
             }
@@ -120,6 +122,7 @@ private fun MatchCard(match: MatchItem) {
 
 @Composable
 private fun ChannelCard(channel: ChannelItem) {
+    val context = LocalContext.current
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142231))) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.LiveTv, null, tint = Color(0xFF24D18B), modifier = Modifier.size(28.dp))
@@ -127,8 +130,14 @@ private fun ChannelCard(channel: ChannelItem) {
             Column(Modifier.weight(1f)) {
                 Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold)
                 Text(listOf(channel.country, channel.category).filter { it.isNotBlank() }.joinToString(" • "), color = Color(0xFF9AABBA), fontSize = 12.sp)
+                Text("${channel.sourceCount} مصدر", color = Color(0xFF24D18B), fontSize = 11.sp)
             }
-            Text("${channel.sourceCount} مصدر", color = Color(0xFF24D18B), fontSize = 11.sp)
+            TextButton(
+                onClick = {
+                    context.startActivity(Intent(context, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_STREAM_URL, channel.streamUrl))
+                },
+                enabled = channel.streamUrl.isNotBlank()
+            ) { Text("مشاهدة") }
         }
     }
 }
@@ -171,11 +180,19 @@ private fun loadChannels(): List<ChannelItem> {
     val array = requestJson("/api/channels").optJSONArray("channels") ?: return emptyList()
     return List(array.length()) { index ->
         val item = array.getJSONObject(index)
+        val sources = item.optJSONArray("sources")
+        val playable = sources?.let { list ->
+            (0 until list.length()).asSequence()
+                .mapNotNull { list.optJSONObject(it) }
+                .firstOrNull { it.optBoolean("alive", false) && it.optString("url").startsWith("https://") }
+                ?.optString("url", "")
+        } ?: ""
         ChannelItem(
             item.optString("name", "قناة"),
             item.optString("country", ""),
             item.optString("category", ""),
-            item.optJSONArray("sources")?.length() ?: 0
+            sources?.length() ?: 0,
+            playable
         )
     }
 }
