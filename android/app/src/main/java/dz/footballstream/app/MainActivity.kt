@@ -45,7 +45,7 @@ private val Coral = Color(0xFFFF5B65)
 private val Muted = Color(0xFF91A2B6)
 
 data class MatchItem(val home: String, val away: String, val competition: String, val kickoff: String, val status: String)
-data class ChannelItem(val name: String, val country: String, val category: String, val sourceCount: Int, val streamUrl: String)
+data class ChannelItem(val name: String, val country: String, val category: String, val sourceCount: Int, val streamUrl: String, val watchUrl: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -231,8 +231,15 @@ private fun LiveSummary(count: Int) {
 private fun ChannelCard(channel: ChannelItem) {
     val context = LocalContext.current
     Row(
-        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).clickable(enabled = channel.streamUrl.isNotBlank()) {
-            context.startActivity(Intent(context, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_STREAM_URL, channel.streamUrl))
+        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).clickable(enabled = channel.streamUrl.isNotBlank() || channel.watchUrl.isNotBlank()) {
+            if (channel.streamUrl.isNotBlank()) {
+                context.startActivity(Intent(context, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_STREAM_URL, channel.streamUrl))
+            } else {
+                context.startActivity(Intent(context, SourceWebViewActivity::class.java)
+                    .putExtra(SourceWebViewActivity.EXTRA_MATCH_TITLE, channel.name)
+                    .putExtra(SourceWebViewActivity.EXTRA_MATCH_META, "بث رسمي مجاني")
+                    .putExtra(SourceWebViewActivity.EXTRA_SOURCE_URL, channel.watchUrl))
+            }
         }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -243,7 +250,7 @@ private fun ChannelCard(channel: ChannelItem) {
         Column(Modifier.weight(1f)) {
             Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(listOf(channel.country, channel.category).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "قناة رياضية" }, color = Muted, fontSize = 11.sp)
-            Text(if (channel.streamUrl.isNotBlank()) "متاح للمشاهدة" else "المصدر غير متاح حالياً", color = if (channel.streamUrl.isNotBlank()) Mint else Muted, fontSize = 10.sp)
+            Text(if (channel.streamUrl.isNotBlank() || channel.watchUrl.isNotBlank()) "مشاهدة عبر المصدر الرسمي" else "المصدر غير متاح حالياً", color = if (channel.streamUrl.isNotBlank() || channel.watchUrl.isNotBlank()) Mint else Muted, fontSize = 10.sp)
         }
         Surface(shape = CircleShape, color = if (channel.streamUrl.isNotBlank()) Mint else Panel2, modifier = Modifier.size(38.dp)) {
             Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.LiveTv, null, tint = if (channel.streamUrl.isNotBlank()) Night else Muted, modifier = Modifier.size(19.dp)) }
@@ -358,7 +365,8 @@ private fun loadChannels(): List<ChannelItem> {
             item.optString("country", ""),
             item.optString("category", ""),
             sources?.length() ?: 0,
-            playable
+            playable,
+            item.optString("watch_url", "")
         )
     }
 }
