@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -111,7 +112,12 @@ private fun FootballStreamApp() {
 
 @Composable
 private fun MatchCard(match: MatchItem) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142231))) {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth().clickable {
+        context.startActivity(Intent(context, SourceWebViewActivity::class.java)
+            .putExtra(SourceWebViewActivity.EXTRA_MATCH_TITLE, match.home + " - " + match.away)
+            .putExtra(SourceWebViewActivity.EXTRA_MATCH_META, listOf(match.competition, match.kickoff, match.status).filter { it.isNotBlank() }.joinToString(" • ")))
+    }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142231))) {
         Column(Modifier.padding(16.dp)) {
             Text(match.competition.ifBlank { "مباراة" }, color = Color(0xFF24D18B), fontSize = 12.sp)
             Spacer(Modifier.height(12.dp))
@@ -122,6 +128,12 @@ private fun MatchCard(match: MatchItem) {
             }
             Spacer(Modifier.height(12.dp))
             Text(listOf(match.kickoff, match.status).filter { it.isNotBlank() }.joinToString("  •  "), color = Color(0xFF9AABBA), fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.LiveTv, null, tint = Color(0xFF24D18B), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("اضغط للمشاهدة داخل التطبيق", color = Color(0xFF24D18B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
