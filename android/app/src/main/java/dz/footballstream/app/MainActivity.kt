@@ -69,8 +69,11 @@ private fun FootballStreamApp() {
         loading = true
         error = null
         try {
-            if (tab == 0) channels = withContext(Dispatchers.IO) { loadChannels() }
-            else matches = withContext(Dispatchers.IO) { loadMatches() }
+            when (tab) {
+                0 -> channels = withContext(Dispatchers.IO) { loadChannels() }
+                1 -> matches = withContext(Dispatchers.IO) { loadMatches() }
+                else -> Unit
+            }
         } catch (_: Exception) {
             error = "تعذر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة."
         } finally {
@@ -109,6 +112,12 @@ private fun FootballStreamApp() {
                         label = { Text("المباريات") },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Mint, selectedTextColor = Mint, indicatorColor = Color(0xFF183C3B))
                     )
+                    NavigationBarItem(
+                        selected = tab == 2, onClick = { tab = 2; search = "" },
+                        icon = { Icon(Icons.Default.LiveTv, null) },
+                        label = { Text("Yacine TV") },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Mint, selectedTextColor = Mint, indicatorColor = Color(0xFF183C3B))
+                    )
                 }
             }
         ) { padding ->
@@ -118,8 +127,8 @@ private fun FootballStreamApp() {
                     Spacer(Modifier.height(18.dp))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(if (tab == 0) "اكتشف القنوات" else "جدول المباريات", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(if (tab == 0) "بثك الرياضي في مكان واحد" else "تابع المباريات القادمة والمباشرة", color = Muted, fontSize = 12.sp)
+                            Text(when (tab) { 0 -> "اكتشف القنوات"; 1 -> "جدول المباريات"; else -> "Yacine TV" }, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(when (tab) { 0 -> "بثك الرياضي في مكان واحد"; 1 -> "تابع المباريات القادمة والمباشرة"; else -> "تصفّح القنوات حسب التصنيف" }, color = Muted, fontSize = 12.sp)
                         }
                         Surface(shape = CircleShape, color = Panel2, modifier = Modifier.size(42.dp).clickable { refreshKey++ }) {
                             Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Refresh, "تحديث", tint = Mint) }
@@ -153,7 +162,7 @@ private fun FootballStreamApp() {
                                 }
                             }
                         }
-                        else -> {
+                        tab == 1 -> {
                             LiveSummary(matches.size)
                             Spacer(Modifier.height(10.dp))
                             if (visibleMatches.isEmpty()) EmptyState(if (matches.isEmpty()) "لا توجد مباريات متاحة حالياً. حدّث القائمة لاحقاً." else "لا توجد نتائج مطابقة لبحثك.")
@@ -161,6 +170,7 @@ private fun FootballStreamApp() {
                                 items(visibleMatches) { MatchCard(it) }
                             }
                         }
+                        else -> YacineTvPage()
                     }
                 }
             }
