@@ -1,11 +1,22 @@
 # FootballStream
 
-تطبيق لمتابعة جدول مباريات كرة القدم والقنوات ومصادر المشاهدة المصرّح بها.
+مشروع Android لمتابعة مباريات كرة القدم والقنوات ومصادر المشاهدة المصرّح بها.
 
-## الوضع الحالي
-هذه نسخة تأسيسية: API للمباريات والجدول والقنوات، مع كتالوج قنوات فارغ افتراضياً. لا يتضمن المشروع روابط بث مقرصنة أو بيانات اشتراكات.
+## ما تم تجهيزه
+- Backend: FastAPI على Render.
+- مباريات اليوم: موصل 365Scores مع تخزين مؤقت لخمس دقائق.
+- القنوات: لا تُعرض إلا إذا كان `rights_status=verified` و`redistribution_allowed=true`.
+- تنظيم جدول المباريات وربطه باسم القناة.
+- Android: Kotlin + Jetpack Compose.
+- مشغل داخلي HLS باستخدام AndroidX Media3، ويقبل روابط HTTPS فقط.
+- GitHub Actions لبناء APK تجريبي ورفعه كـ Artifact.
 
-## تشغيل Backend محلياً
+## روابط
+- API: https://footballstream-api-m09e.onrender.com
+- API docs: https://footballstream-api-m09e.onrender.com/docs
+- Health: https://footballstream-api-m09e.onrender.com/health
+
+## Backend محلياً
 ```bash
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
@@ -14,18 +25,21 @@ pip install -r requirements.txt
 uvicorn backend.main:app --reload
 ```
 
-افتح `/docs` لتجربة API و`/health` لفحص الخدمة.
-
-## API
+## Endpoints
 - `GET /health`
 - `GET /api/matches`
 - `GET /api/channels`
 - `GET /api/schedule`
 
-## البيانات والحقوق
-موصل بيانات المباريات الخارجي لم يُفعّل بعد. راجع شروط مزوّد البيانات قبل استخدام أي endpoint عام أو إعادة نشر بياناته. أضف فقط مصادر بث تملك حق استخدامها وإتاحتها للمستخدمين. لا تضع كلمات مرور أو رموز Xtream أو روابط خاصة داخل المستودع العام.
+تُحدّث بيانات المباريات عند الطلب مع cache لمدة خمس دقائق. يمكن تشغيل `python backend/fetch_matches.py` لحفظ نسخة محلية، ثم `python backend/organizer.py` لبناء `schedule.json`.
 
-لا يظهر أي مصدر قناة في API إلا إذا كان `rights_status` يساوي `verified` و`redistribution_allowed` يساوي `true`.
+## إدارة مصادر القنوات
+أضف إلى `backend/channels.json` المصادر التي تملك حقوق استخدامها وإعادة توزيعها فقط. شغّل `python backend/link_checker.py` لفحص قوائم HLS للمصادر المصرح بها. الفحص يتحقق من manifest فقط ولا يثبت حقوق البث أو ضمان استمرار الخدمة.
 
-## النشر
-ملف `render.yaml` يعرّف خدمة Web Service على Render. اربط المستودع من Render ثم انشر Blueprint.
+لا تضع بيانات دخول Xtream أو رموزاً أو روابط خاصة داخل المستودع العام. لا يحتوي المشروع على روابط beIN أو قنوات مدفوعة غير مرخصة.
+
+## Android APK
+يفتح مجلد `android` في Android Studio باستخدام JDK 17. كما يبني GitHub Actions نسخة Debug APK عند تحديث ملفات Android. ستجد ملف APK في Artifacts ضمن تشغيل workflow بعد اكتمال البناء بنجاح.
+
+## ملاحظة بيانات المباريات
+موصل 365Scores يستخدم endpoint الويب العام والحقول المتاحة حالياً؛ قد يتغير endpoint أو يخضع لشروط استخدام المزوّد. إذا تعذر الاتصال، يعيد API آخر نسخة محلية متاحة.
