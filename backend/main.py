@@ -99,3 +99,63 @@ def get_schedule() -> dict[str, Any]:
         hint = str(match.get("channel_hint") or "").strip().casefold()
         scheduled.append({**match, "channel": channels.get(hint)})
     return {"updated_at": data.get("updated_at"), "count": len(scheduled), "matches": scheduled}
+
+
+# Yacine TV catalogue adapter.
+# Upstream responses are Base64-wrapped XOR JSON; decode only the documented
+# response format and expose the catalogue to the app. Playback remains direct
+# from the provider's HTTPS HLS URL; no third-party open proxy is used.
+import base64
+import json as _json
+import os
+
+
+YACINE_API_BASE = os.getenv("YACINE_API_BASE", "http://ver3.yacinelive.com").rstrip("/")
+YACINE_API_KEY = "c!xZj+N9&G@Ev@vw"
+
+
+def yacine_request(path: str) -> dict[str, Any]:
+    if not path.startswith("/api/") or ".." in path:
+        raise ValueError("Invalid upstream path")
+    response = httpx.get(
+        f"{YACINE_API_BASE}{path}",
+        headers={"User-Agent": "FootballStream/1.0", "Accept": "text/plain"},
+        timeout=15.0,
+        follow_redirects=False,
+    )
+    response.raise_for_status()
+    timestamp = response.headers.get("t", str(int(time.time())))
+    encrypted = base64.b64decode(response.text.strip(), validate=True).decode("ascii")
+    key = YACINE_API_KEY + timestamp
+    decoded = "".join(chr(ord(char) ^ ord(key[i % len(key)])) for i, char in enumerate(encrypted))
+    payload = _json.loads(decoded)
+    if not isinstance(payload, dict) or payload.get("success") is False:
+        raise ValueError("Upstream returned an unsuccessful response")
+    return payload
+
+
+@app.get("/api/yacine/categories")
+def yacine_categories() -> dict[str, Any]:
+    try:
+        return yacine_request("/api/categories")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, _json.JSONDecodeError) as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=502, detail="Yacine TV catalogue is temporarily unavailable") from exc
+
+
+@app.get("/api/yacine/categories/{category_id}/channels")
+def yacine_category_channels(category_id: int) -> dict[str, Any]:
+    try:
+        return yacine_request(f"/api/categories/{category_id}/channels")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, _json.JSONDecodeError) as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=502, detail="Yacine TV channels are temporarily unavailable") from exc
+
+
+@app.get("/api/yacine/channel/{channel_id}")
+def yacine_channel(channel_id: int) -> dict[str, Any]:
+    try:
+        return yacine_request(f"/api/channel/{channel_id}")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, _json.JSONDecodeError) as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=502, detail="Yacine TV stream details are temporarily unavailable") from exc
