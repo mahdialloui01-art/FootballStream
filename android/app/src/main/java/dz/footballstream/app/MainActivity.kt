@@ -95,8 +95,14 @@ private fun FootballStreamApp() {
                     error != null -> EmptyState(error!!)
                     tab == 0 && matches.isEmpty() -> EmptyState("لا توجد مباريات متاحة حالياً. ستظهر هنا بعد توفر بيانات المزود.")
                     tab == 0 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) { items(matches) { MatchCard(it) } }
-                    channels.isEmpty() -> EmptyState("لا توجد قنوات منشورة حالياً. ستظهر فقط القنوات المصرح بإعادة توزيعها.")
-                    else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) { items(channels) { ChannelCard(it) } }
+                    else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        item { SourceWebsiteCard() }
+                        if (channels.isEmpty()) {
+                            item { EmptyState("لا توجد قنوات مستقلة مضافة حالياً. يمكنك مشاهدة البث المتاح من المصدر المرخّص أعلاه.") }
+                        } else {
+                            items(channels) { ChannelCard(it) }
+                        }
+                    }
                 }
             }
         }
@@ -116,6 +122,31 @@ private fun MatchCard(match: MatchItem) {
             }
             Spacer(Modifier.height(12.dp))
             Text(listOf(match.kickoff, match.status).filter { it.isNotBlank() }.joinToString("  •  "), color = Color(0xFF9AABBA), fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun SourceWebsiteCard() {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF142B35))) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.LiveTv, null, tint = Color(0xFF24D18B), modifier = Modifier.size(30.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("البث المباشر", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("المصدر: livesoccer911.com", color = Color(0xFF9AABBA), fontSize = 12.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("شاهد البث من المصدر داخل التطبيق، حتى عند عدم وجود مباراة في قائمة اليوم.", color = Color(0xFFB7C5D2), fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = { context.startActivity(Intent(context, SourceWebViewActivity::class.java)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF24D18B))
+            ) { Text("فتح البث داخل التطبيق", color = Color(0xFF06130E), fontWeight = FontWeight.Bold) }
         }
     }
 }
