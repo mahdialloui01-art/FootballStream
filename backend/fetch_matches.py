@@ -1,84 +1,85 @@
-"""Optional fixture importer.
+"""Fetch today's football fixtures from the public 365Scores web endpoint.
 
-Configure MATCHES_PROVIDER_URL with a provider endpoint whose terms permit your
-intended use. The importer intentionally does not assume an undocumented
-third-party endpoint or bypass authentication/rate limits.
+Use only in accordance with the provider's terms and reasonable request limits.
+This adapter does not authenticate, bypass access controls, or scrape private data.
 """
 from __future__ import annotations
 
 import json
-import os
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlparse
-import ipaddress
-import socket
+from zoneinfo import ZoneInfo
 
 import httpx
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "matches.json"
+ENDPOINT = "https://webws.365scores.com/web/games/allscores/"
+ALGIERS = ZoneInfo("Africa/Algiers")
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "Accept": "application/json",
+}
 
 
-def validate_public_url(raw: str) -> str:
-    parsed = urlparse(raw)
-    if parsed.scheme != "https" or not parsed.hostname:
-        raise ValueError("Provider URL must be an HTTPS URL.")
-    host = parsed.hostname
-    try:
-        addresses = {item[4][0] for item in socket.getaddrinfo(host, None)}
-    except socket.gaierror as exc:
-        raise ValueError("Provider host could not be resolved.") from exc
-    for address in addresses:
-        ip = ipaddress.ip_address(address)
-        if not ip.is_global:
-            raise ValueError("Provider URL resolves to a non-public address.")
-    return raw
+def fetch_today_matches() -> dict:
+    today = datetime.now(ALGIERS).date().isoformat()
+    params = {
+        "appTypeId": 5,
+        "langId": 27,
+        "timezoneName": "Africa/Algiers",
+        "userCountryId": 1,
+        "sports": 1,
+        "startDate": today,
+        "endDate": today,
+    }
+    with httpx.Client(timeout=httpx.Timeout(12.0), follow_redirects=False, headers=HEADERS) as client:
+        response = client.get(ENDPOINT, params=params)
+        response.raise_for_status()
+        if len(response.content) > 8_000_000:
+            raise ValueError("365Scores response exceeded the 8 MB safety limit.")
+        payload = response.json()
 
-
-def normalize(payload: object) -> list[dict]:
-    raw_matches = payload.get("matches", []) if isinstance(payload, dict) else payload
-    if not isinstance(raw_matches, list):
-        raise ValueError("Provider response must contain a matches array.")
-    normalized = []
-    for item in raw_matches:
-        if not isinstance(item, dict):
+    games = payload.get("games", []) if isinstance(payload, dict) else []
+    matches = []
+    for game in games:
+        if not isinstance(game, dict):
             continue
-        home = str(item.get("home_team") or item.get("home") or "").strip()
-        away = str(item.get("away_team") or item.get("away") or "").strip()
-        if not home or not away:
+        home = game.get("homeCompetitor") or {}
+        away = game.get("awayCompetitor") or {}
+        competition = game.get("competition") or {}
+        networks = game.get("tvNetworks") or []
+        if not isinstance(home, dict) or not isinstance(away, dict):
             continue
-        normalized.append({
-            "id": str(item.get("id") or ""),
-            "home_team": home,
-            "away_team": away,
-            "competition": str(item.get("competition") or item.get("league") or ""),
-            "date": str(item.get("date") or ""),
-            "kickoff": str(item.get("kickoff") or item.get("start_time") or ""),
-            "status": str(item.get("status") or "scheduled"),
-            "channel_hint": str(item.get("channel_hint") or ""),
+        home_name = str(home.get("name") or "").strip()
+        away_name = str(away.get("name") or "").strip()
+        if not home_name or not away_name:
+            continue
+        channel_hint = ""
+        if networks and isinstance(networks[0], dict):
+            channel_hint = str(networks[0].get("name") or "")
+        matches.append({
+            "id": str(game.get("id") or ""),
+            "home_team": home_name,
+            "away_team": away_name,
+            "competition": str(competition.get("name") or ""),
+            "status": str(game.get("statusText") or "scheduled"),
+            "kickoff": str(game.get("startTime") or ""),
+            "channel_hint": channel_hint,
+            "date": today,
         })
-    return normalized
+
+    return {
+        "updated_at": datetime.now(ALGIERS).isoformat(),
+        "provider": "365Scores",
+        "matches": matches,
+    }
 
 
 def main() -> None:
-    provider_url = os.environ.get("MATCHES_PROVIDER_URL", "").strip()
-    if not provider_url:
-        raise SystemExit("Set MATCHES_PROVIDER_URL to an authorized fixtures API endpoint.")
-    validate_public_url(provider_url)
-    with httpx.Client(timeout=httpx.Timeout(15.0), follow_redirects=False) as client:
-        response = client.get(provider_url, headers={"Accept": "application/json"})
-        response.raise_for_status()
-        if len(response.content) > 5_000_000:
-            raise ValueError("Provider response is too large.")
-        matches = normalize(response.json())
-    document = {
-        "updated_at": datetime.now(timezone.utc).isoformat(),
-        "provider": urlparse(provider_url).hostname,
-        "matches": matches,
-    }
-    OUTPUT.write_text(json.dumps(document, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Saved {len(matches)} fixtures to {OUTPUT}")
+    data = fetch_today_matches()
+    OUTPUT.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Saved {len(data['matches'])} fixtures to {OUTPUT}")
 
 
 if __name__ == "__main__":
