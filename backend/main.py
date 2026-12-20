@@ -58,7 +58,7 @@ def authorized_channels() -> list[dict[str, Any]]:
     return [
         {k: v for k, v in channel.items() if k not in {"secret", "password", "token"}}
         for channel in data.get("channels", [])
-        if channel.get("redistribution_allowed") is True and channel.get("rights_status") == "verified"
+        if channel.get("listing_allowed") is True and (channel.get("rights_status") == "official_public" or (channel.get("redistribution_allowed") is True and channel.get("rights_status") == "verified"))
     ]
 
 
