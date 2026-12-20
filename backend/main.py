@@ -15,7 +15,7 @@ DATA_DIR = Path(__file__).resolve().parent
 MATCH_CACHE_TTL_SECONDS = 300
 _match_cache: dict[str, Any] = {"at": 0.0, "data": None}
 
-app = FastAPI(title="FootballStream API", version="0.2.0",
+app = FastAPI(title="FootballStream API", version="0.2.1",
               description="Football fixtures and authorized channel catalogue.")
 
 app.add_middleware(
@@ -69,7 +69,7 @@ def root() -> dict[str, str]:
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "service": "FootballStream API", "version": "0.2.0"}
+    return {"status": "ok", "service": "FootballStream API", "version": "0.2.1"}
 
 
 @app.get("/api/matches")
