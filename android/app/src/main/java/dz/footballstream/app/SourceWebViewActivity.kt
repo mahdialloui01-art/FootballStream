@@ -25,13 +25,35 @@ class SourceWebViewActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(android.graphics.Color.rgb(8, 17, 27))
         }
-        val header = TextView(this).apply {
-            text = "‹   الرجوع                         البث المباشر"
-            textSize = 18f
-            setTextColor(android.graphics.Color.WHITE)
-            setPadding(20, 18, 20, 18)
+        val matchTitle = intent.getStringExtra(EXTRA_MATCH_TITLE).orEmpty()
+        val matchMeta = intent.getStringExtra(EXTRA_MATCH_META).orEmpty()
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 12, 20, 12)
+            setBackgroundColor(android.graphics.Color.rgb(16, 27, 39))
+        }
+        val back = TextView(this).apply {
+            text = "‹   رجوع إلى المباريات"
+            textSize = 15f
+            setTextColor(android.graphics.Color.rgb(36, 209, 139))
+            setPadding(0, 4, 0, 8)
             setOnClickListener { finish() }
         }
+        val title = TextView(this).apply {
+            text = if (matchTitle.isBlank()) "مشغل البث المباشر" else matchTitle
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(android.graphics.Color.WHITE)
+        }
+        val subtitle = TextView(this).apply {
+            text = if (matchMeta.isBlank()) "البث يعمل داخل تطبيق FootballStream" else matchMeta
+            textSize = 12f
+            setTextColor(android.graphics.Color.LTGRAY)
+            setPadding(0, 4, 0, 0)
+        }
+        header.addView(back)
+        header.addView(title)
+        header.addView(subtitle)
         webView = WebView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -76,6 +98,8 @@ class SourceWebViewActivity : ComponentActivity() {
     }
 
     companion object {
+        const val EXTRA_MATCH_TITLE = "dz.footballstream.app.MATCH_TITLE"
+        const val EXTRA_MATCH_META = "dz.footballstream.app.MATCH_META"
         private const val SOURCE_URL = "https://livesoccer911.com/"
     }
 }
