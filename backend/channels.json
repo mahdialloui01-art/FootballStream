@@ -1,3 +1,92 @@
 {
-  "channels": []
+  "channels": [
+    {
+      "name": "الجزيرة",
+      "country": "قطر",
+      "category": "أخبار",
+      "language": "العربية",
+      "watch_url": "https://www.youtube.com/@aljazeera/live",
+      "listing_allowed": true,
+      "rights_status": "official_public",
+      "redistribution_allowed": false,
+      "description": "البث الرسمي عبر قناة الناشر على YouTube."
+    },
+    {
+      "name": "سكاي نيوز عربية",
+      "country": "الإمارات",
+      "category": "أخبار",
+      "language": "العربية",
+      "watch_url": "https://www.youtube.com/@SkyNewsArabia/live",
+      "listing_allowed": true,
+      "rights_status": "official_public",
+      "redistribution_allowed": false,
+      "description": "البث الرسمي عبر قناة الناشر على YouTube."
+    },
+    {
+      "name": "فرانس 24 عربي",
+      "country": "فرنسا",
+      "category": "أخبار",
+      "language": "العربية",
+      "watch_url": "https://f24.my/YTliveAR",
+      "listing_allowed": true,
+      "rights_status": "official_public",
+      "redistribution_allowed": false,
+      "description": "البث الرسمي المجاني من France 24."
+    },
+    {
+      "name": "France 24 English",
+      "country": "فرنسا",
+      "category": "أخبار",
+      "language": "English",
+      "watch_url": "https://f24.my/YTliveEN",
+      "listing_allowed": true,
+      "rights_status": "official_public",
+      "redistribution_allowed": false,
+      "description": "Official free live stream from France 24."
+    },
+    {
+      "name": "France 24 Français",
+      "country": "فرنسا",
+      "category": "أخبار",
+      "language": "Français",
+      "watch_url": "https://f24.my/YTliveFR",
+      "listing_allowed": true,
+      "rights_status": "official_public",
+      "redistribution_allowed": false,
+      "description": "Flux officiel gratuit de France 24."
+    },
+    {
+      "name": "الجزيرة الإنجليزية",
+      "country": "قطر",
+      "category": "أخبار",
+      "language": "English",
+      "watch_url": "https://www.youtube.com/@AlJazeeraEnglish/live",
+      "listing_allowed": true,
+      "rights_status": "official_public",
+      "redistribution_allowed": false,
+      "description": "Official broadcaster live page."
+    },
+    {
+      "name": "العربية",
+      "country": "السعودية",
+      "category": "أخبار",
+      "language": "العربية",
+      "watch_url": "https://www.youtube.com/@AlArabiya/live",
+      "listing_allowed": true,
+      "rights_status": "official_public",
+      "redistribution_allowed": false,
+      "description": "البث الرسمي للناشر عند توفره."
+    },
+    {
+      "name": "FIFA+",
+      "country": "دولي",
+      "category": "رياضة",
+      "language": "متعدد",
+      "watch_url": "https://www.fifa.com/fifaplus/en/live",
+      "listing_allowed": true,
+      "rights_status": "official_public",
+      "redistribution_allowed": false,
+      "description": "منصة FIFA الرسمية؛ المباريات المتاحة مجاناً تختلف حسب البلد والحقوق."
+    }
+  ]
 }
