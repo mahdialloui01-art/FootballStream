@@ -252,8 +252,8 @@ private fun ChannelCard(channel: ChannelItem) {
             Text(listOf(channel.country, channel.category).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "قناة رياضية" }, color = Muted, fontSize = 11.sp)
             Text(if (channel.streamUrl.isNotBlank() || channel.watchUrl.isNotBlank()) "مشاهدة عبر المصدر الرسمي" else "المصدر غير متاح حالياً", color = if (channel.streamUrl.isNotBlank() || channel.watchUrl.isNotBlank()) Mint else Muted, fontSize = 10.sp)
         }
-        Surface(shape = CircleShape, color = if (channel.streamUrl.isNotBlank()) Mint else Panel2, modifier = Modifier.size(38.dp)) {
-            Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.LiveTv, null, tint = if (channel.streamUrl.isNotBlank()) Night else Muted, modifier = Modifier.size(19.dp)) }
+        Surface(shape = CircleShape, color = if (channel.streamUrl.isNotBlank() || channel.watchUrl.isNotBlank()) Mint else Panel2, modifier = Modifier.size(38.dp)) {
+            Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.LiveTv, null, tint = if (channel.streamUrl.isNotBlank() || channel.watchUrl.isNotBlank()) Night else Muted, modifier = Modifier.size(19.dp)) }
         }
     }
 }
